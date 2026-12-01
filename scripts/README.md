@@ -152,3 +152,33 @@ Membaca `data/raw/combined_orders.csv` dan `data/raw/kitchen_telemetry_logs.json
 
 - **`main(sample=None)`**  
   Menggabungkan order dengan log dapur, menghitung `net_revenue` per `(week_number, restaurant_code)`, lalu menyisipkan selisih terkendali (`±2%–6%`) pada ~12% cabang secara acak namun deterministik (`SEED = 42`) sebagai kasus uji **`Discrepancy`**, sementara ~88% cabang lainnya bernilai sama persis (**`Matched`**). Setiap minggu dicetak menjadi `data/raw/settlement_pdfs/settlement_week_XX.pdf`.
+
+---
+
+## 6. `local_api.py` — Local PostgreSQL Fallback API
+
+Server HTTP ringan khusus lokal menggunakan modul bawaan Python (`http.server` + `psycopg2`, tanpa dependensi tambahan) agar frontend React tetap dapat menarik data asli dari **PostgreSQL lokal** ketika Supabase offline atau belum dikonfigurasi.
+
+- **`_json_default(obj)`**  
+  Mengonversi tipe `Decimal` menjadi `float` serta `date`/`datetime` menjadi string ISO agar dapat diserialisasi ke JSON.
+
+- **`get_local_db_connection()`**  
+  Membuka koneksi PostgreSQL lokal menggunakan prioritas variabel `.env`: `LOCAL_DATABASE_URL` → `PGHOST`/`PGPORT`/`PGDATABASE`/`PGUSER`/`PGPASSWORD` → `DATABASE_URL`.
+
+- **`LocalApiHandler` (`do_OPTIONS`, `do_GET`, `_run_scoped_query`, `_send_json`)**  
+  Menangani permintaan `GET` dari frontend dengan menyuntikkan peran PostgreSQL asli di setiap transaksi sehingga RLS lokal tetap aktif:
+  ```python
+  pg_role = "eds_owner" if role == "owner" else "eds_kitchen_supervisor"
+  cur.execute(f"SET LOCAL ROLE {pg_role}")
+  if role == "kitchen_supervisor" and branch_key:
+      cur.execute("SET LOCAL app.branch_key = %s", (str(branch_key),))
+  ```
+  Endpoint yang tersedia:
+  - `/api/health`: mengecek koneksi PostgreSQL lokal.
+  - `/api/branches`: membaca daftar cabang `dim_branch` (terfilter otomatis oleh RLS jika supervisor).
+  - `/api/orders`: membaca `vw_owner_orders` (untuk `owner`) atau `vw_kitchen_supervisor_orders` (untuk `kitchen_supervisor`) dengan filter cabang, tanggal, cuaca, dan lalu lintas.
+  - `/api/settlements`: membaca `vw_owner_settlement_audit` (khusus `owner`).
+  - `/api/quality-logs`: membaca 50 log terbaru dari `etl_quality_logs`.
+
+- **`main()`**  
+  Menjalankan `ThreadingHTTPServer` pada `127.0.0.1:8000` (atau `LOCAL_API_PORT` dari `.env`).
