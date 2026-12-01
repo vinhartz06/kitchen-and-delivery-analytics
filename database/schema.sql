@@ -256,3 +256,27 @@ CREATE POLICY p_settlement_owner ON fact_settlement_audit
 CREATE POLICY p_settlement_supervisor_deny ON fact_settlement_audit
     FOR SELECT TO eds_kitchen_supervisor
     USING (false);
+
+-- Supabase PostgREST (anon / authenticated) support for direct frontend connection
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+        GRANT SELECT ON dim_branch, dim_time, dim_environment, fact_orders, fact_settlement_audit, etl_quality_logs TO anon, authenticated;
+        GRANT SELECT ON vw_kitchen_supervisor_orders, vw_owner_orders, vw_owner_settlement_audit TO anon, authenticated;
+
+        DROP POLICY IF EXISTS p_supa_dim_branch ON dim_branch;
+        DROP POLICY IF EXISTS p_supa_dim_time ON dim_time;
+        DROP POLICY IF EXISTS p_supa_dim_env ON dim_environment;
+        DROP POLICY IF EXISTS p_supa_etl_logs ON etl_quality_logs;
+        DROP POLICY IF EXISTS p_supa_fact_orders ON fact_orders;
+        DROP POLICY IF EXISTS p_supa_settlement ON fact_settlement_audit;
+
+        CREATE POLICY p_supa_dim_branch ON dim_branch FOR SELECT TO anon, authenticated USING (true);
+        CREATE POLICY p_supa_dim_time ON dim_time FOR SELECT TO anon, authenticated USING (true);
+        CREATE POLICY p_supa_dim_env ON dim_environment FOR SELECT TO anon, authenticated USING (true);
+        CREATE POLICY p_supa_etl_logs ON etl_quality_logs FOR SELECT TO anon, authenticated USING (true);
+        CREATE POLICY p_supa_fact_orders ON fact_orders FOR SELECT TO anon, authenticated USING (true);
+        CREATE POLICY p_supa_settlement ON fact_settlement_audit FOR SELECT TO anon, authenticated USING (true);
+    END IF;
+END
+$$;

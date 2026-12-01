@@ -163,4 +163,9 @@ RLS diaktifkan (`ENABLE ROW LEVEL SECURITY`) pada seluruh 6 tabel utama:
 | `fact_orders`           | `p_fact_orders_owner`          | `eds_owner` dapat membaca seluruh baris pesanan (`USING (true)`).                                                                                                               |
 | `fact_orders`           | `p_fact_orders_supervisor`     | `eds_kitchen_supervisor` dapat membaca seluruh baris atau hanya baris milik cabang pada `app.branch_key` (dan tetap terhalang dari kolom uang oleh `GRANT SELECT` per kolom). |
 | `fact_settlement_audit` | `p_settlement_owner`           | `eds_owner` dapat membaca seluruh data audit PDF (`USING (true)`).                                                                                                              |
-| `fact_settlement_audit` | `p_settlement_supervisor_deny` | `eds_kitchen_supervisor` diblokir total (`USING (false)`).                                                                                                                      |
+| `fact_settlement_audit` | `p_settlement_supervisor_deny` | `eds_kitchen_supervisor` diblokir total (`USING (false)`).                                                                                                                       |
+
+### 5.3 Dukungan Supabase PostgREST (`anon` / `authenticated`)
+Untuk koneksi langsung dari frontend React/Vercel ke Supabase menggunakan `anon key` (tanpa server backend), blok `DO $$ ... END $$;` di akhir `schema.sql` melakukan pengecekan `IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon')`:
+- Jika dijalankan di **PostgreSQL lokal** (tidak ada role `anon`), blok ini otomatis dilewati tanpa error.
+- Jika dijalankan di **Supabase**, role `anon` dan `authenticated` diberi `GRANT SELECT` serta policy RLS (`p_supa_dim_branch`, `p_supa_dim_time`, `p_supa_dim_env`, `p_supa_etl_logs`, `p_supa_fact_orders`, `p_supa_settlement`) agar REST API Supabase dapat mengembalikan data ke frontend, sementara pemisahan akses `owner` vs `kitchen_supervisor` tetap dijaga melalui Governance Views (`vw_owner_orders` vs `vw_kitchen_supervisor_orders`).
