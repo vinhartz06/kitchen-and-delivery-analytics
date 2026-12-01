@@ -140,7 +140,7 @@ export function KpiBreakdownPanel({
         </div>
 
         {/* Data Quality Score Source Details */}
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-6">
+        <div className="min-w-0 rounded-lg border border-[#E2E8F0] bg-white p-6">
           <h3 className="font-serif text-base font-semibold text-[#0F172A]">
             Data Quality Score Origin ({dqScorePct.toFixed(2)}%)
           </h3>
@@ -155,9 +155,9 @@ export function KpiBreakdownPanel({
               No rows found in etl_quality_logs.
             </div>
           ) : (
-            <div className="mt-4 max-h-80 overflow-y-auto">
-              <table className="w-full border-collapse text-xs">
-                <thead className="bg-[#F8FAFC] text-left text-[#475569]">
+            <div className="mt-4 max-h-64 overflow-auto rounded border border-[#E2E8F0]">
+              <table className="w-full min-w-[420px] border-collapse text-xs">
+                <thead className="sticky top-0 bg-[#F8FAFC] text-left text-[#475569]">
                   <tr className="border-b border-[#E2E8F0]">
                     <th className="px-2.5 py-2 font-medium">Source</th>
                     <th className="px-2.5 py-2 text-right font-medium">Valid / Raw</th>
@@ -185,6 +185,24 @@ export function KpiBreakdownPanel({
               </table>
             </div>
           )}
+
+          <div className="mt-4 space-y-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-[11px] text-[#475569]">
+            <div className="font-semibold text-[#0F172A]">Score Calculation Formula:</div>
+            <div>
+              <span className="font-semibold text-[#0F172A]">combined_orders.csv</span> (Uniqueness + Validity avg):
+              <div>• Uniqueness = (raw − duplicates) / raw × 100</div>
+              <div>• Validity = valid / (raw − duplicates) × 100</div>
+            </div>
+            <div>
+              <span className="font-semibold text-[#0F172A]">kitchen_telemetry_logs.json</span> &amp;{' '}
+              <span className="font-semibold text-[#0F172A]">customer_reviews.json</span> (Uniqueness):
+              <div>• Score = (raw − duplicates) / raw × 100</div>
+            </div>
+            <div>
+              <span className="font-semibold text-[#0F172A]">settlement_pdfs</span> (Timeliness &amp; Accuracy):
+              <div>• Score = Matched branch-weeks / Total audited × 100</div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
