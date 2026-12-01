@@ -155,7 +155,42 @@ export async function authenticateUser(email: string, password: string): Promise
     }
   }
 
-  // Mode 2: Local Offline Fallback (when Supabase is unconfigured or offline)
+  // Mode 2: Local PostgreSQL (app_users via local_api.py) -> Offline Fallback
+  const localApiUrl =
+    (import.meta.env.VITE_LOCAL_API_URL as string | undefined) ?? 'http://127.0.0.1:8000'
+  try {
+    const res = await fetch(`${localApiUrl}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: cleanEmail, password }),
+    })
+    if (res.ok) {
+      const row = (await res.json()) as {
+        user_id: number
+        email: string
+        display_name: string
+        role: UserRole
+        restaurant_code: string | null
+      }
+      return await buildSession({
+        userId: `local_db_${row.user_id}`,
+        email: row.email,
+        displayName: row.display_name,
+        role: row.role,
+        restaurantCode: row.restaurant_code,
+        authSource: 'local_fallback',
+      })
+    }
+    if (res.status === 401) {
+      throw new Error('Invalid email or password.')
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message === 'Invalid email or password.') {
+      throw err
+    }
+    // If local_api.py is unreachable or app_users isn't installed, fall through to in-app list
+  }
+
   const localMatch = LOCAL_FALLBACK_ACCOUNTS.find(
     (acc) => acc.email === cleanEmail && acc.password === password,
   )

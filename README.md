@@ -86,10 +86,11 @@ Panduan ini sepenuhnya menggunakan **PostgreSQL lokal** di komputer Anda (tanpa 
      LOCAL_API_PORT=8000
      ```
    - Pastikan **tidak** membuat/mengisi `frontend/.env` agar frontend otomatis berjalan dalam mode lokal (`local_fallback`).
-3. **Bangun Skema Database (`database/schema.sql`)**
+3. **Bangun Skema Database (`database/schema.sql` & `database/users.sql`)**
 
    ```bash
    psql -U postgres -d kitchen_delivery_eds -f database/schema.sql
+   psql -U postgres -d kitchen_delivery_eds -f database/users.sql
    ```
 4. **Instal Dependensi Python & Cek Folder `data/`**
 
@@ -173,10 +174,8 @@ Semua 6 tabel inti mengaktifkan `ENABLE ROW LEVEL SECURITY` dengan penegakan kea
 
 ### Catatan Fallback Autentikasi Lokal
 
-Agar `database/schema.sql` tetap bersih pada 6 tabel Star Schema tanpa menambah tabel `users` / `users.sql` terpisah:
-
 - Pada mode **online**, autentikasi dikelola oleh **Supabase Auth** (`auth.users` + metadata `role` & `restaurant_code`).
-- Pada mode **lokal / offline**, autentikasi ditangani oleh akun fallback pada `frontend/src/lib/auth.ts` (`owner123` / `supervisor123`) yang otomatis mengarahkan seluruh query dashboard ke `scripts/local_api.py` (PostgreSQL lokal).
+- Pada mode **lokal / offline**, [`database/users.sql`](./database/users.sql) menyediakan tabel `app_users` (hash `pgcrypto`) dan fungsi `verify_local_login` di PostgreSQL lokal yang dipanggil oleh `scripts/local_api.py` (`POST /api/login`), serta fallback akun di `frontend/src/lib/auth.ts` (`owner123` / `supervisor123`).
 
 ---
 
@@ -239,6 +238,7 @@ Dashboard dibangun dengan desain **Light Mode** (*clean editorial*, tipografi *S
 │       └── settlement_pdfs/            # Laporan pencairan mingguan (settlement_week_XX.pdf)
 ├── database/
 │   ├── schema.sql                      # Star Schema, index, governance views, & RLS policies
+│   ├── users.sql                       # Tabel app_users & verify_local_login untuk mode lokal
 │   ├── README.md                       # Ringkasan skema database
 │   └── SCHEMA.md                       # Referensi detail per kolom, index, view, & RLS
 ├── scripts/

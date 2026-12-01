@@ -63,13 +63,41 @@ class LocalApiHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-EDS-Role, X-EDS-Branch-Key")
-        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
     def do_OPTIONS(self) -> None:
         self._send_json(204, {})
+
+    def do_POST(self) -> None:
+        parsed = urlparse(self.path)
+        if parsed.path != "/api/login":
+            self._send_json(404, {"error": "Not found"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            email = str(payload.get("email", "")).strip()
+            password = str(payload.get("password", ""))
+            conn = get_local_db_connection()
+            try:
+                with conn:
+                    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                        cur.execute(
+                            "SELECT user_id, email, display_name, role, restaurant_code FROM verify_local_login(%s, %s)",
+                            (email, password),
+                        )
+                        row = cur.fetchone()
+                        if not row:
+                            self._send_json(401, {"error": "Invalid email or password."})
+                            return
+                        self._send_json(200, dict(row))
+            finally:
+                conn.close()
+        except Exception as exc:
+            self._send_json(500, {"error": str(exc)})
 
     def _run_scoped_query(self, role: str, branch_key: str | None, sql: str, params: tuple[Any, ...] = ()) -> list[dict[str, Any]]:
         conn = get_local_db_connection()

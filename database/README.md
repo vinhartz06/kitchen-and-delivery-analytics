@@ -40,3 +40,24 @@ File [`schema.sql`](./schema.sql) membangun struktur Data Warehouse **Kitchen & 
 | **`vw_kitchen_supervisor_orders`** | View operasional untuk `kitchen_supervisor` (menggabungkan pesanan & dimensi, **tanpa** kolom uang). |
 | **`vw_owner_orders`** | View lengkap untuk `owner` (mencakup seluruh metrik operasional + kolom finansial). |
 | **`vw_owner_settlement_audit`** | View khusus `owner` untuk menampilkan tabel audit rekonsiliasi PDF beserta kode & tipe kota cabang. |
+
+
+---
+
+## 3. File `users.sql` (Akun Lokal & `verify_local_login`)
+
+File [`users.sql`](./users.sql) dipakai untuk autentikasi **PostgreSQL lokal** (saat berjalan offline via `scripts/local_api.py`):
+- Membuat tabel **`app_users`** (`user_id`, `email`, `password_hash`, `display_name`, `role`, `restaurant_code`, `is_active`).
+- Mengisi 4 akun awal dengan hash bcrypt (`pgcrypto`): `owner@kitchen.local` (`owner123`), `supervisor.indores13@kitchen.local` (`supervisor123`), `supervisor.bangres18@kitchen.local` (`supervisor123`), dan `supervisor.chenres12@kitchen.local` (`supervisor123`).
+- Membuat fungsi **`verify_local_login(p_email, p_password)`** untuk memverifikasi password di sisi PostgreSQL tanpa membocorkan `password_hash`.
+
+---
+
+## 4. Cara Menjalankan
+
+- **Via Supabase**: Buka **SQL Editor** → **New Query** → tempel seluruh isi `database/schema.sql` → klik **Run** *(untuk mode online, akun dikelola via Supabase Authentication)*.
+- **Via `psql` Lokal**:
+  ```bash
+  psql "<DATABASE_URL>" -f database/schema.sql
+  psql "<DATABASE_URL>" -f database/users.sql
+  ```
