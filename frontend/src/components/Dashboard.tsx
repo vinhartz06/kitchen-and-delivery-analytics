@@ -524,7 +524,7 @@ export function Dashboard({ session, isLocalMode, localStatus, onLogout }: Dashb
         ) : activeSection === 'weather' ? (
           <WeatherTrafficMatrix orders={orders} />
         ) : activeSection === 'complaints' ? (
-          <ComplaintsChart orders={orders} />
+          <ComplaintsChart orders={orders} showSamples />
         ) : activeSection === 'settlement' && session.role === 'owner' ? (
           <SettlementAuditTable rows={settlements} />
         ) : (
