@@ -20,7 +20,11 @@ export function SettlementAuditTable({ rows }: SettlementAuditTableProps) {
   const filtered =
     statusFilter === 'ALL' ? rows : rows.filter((r) => r.audit_status === statusFilter)
 
-  const discrepancyCount = rows.filter((r) => r.audit_status === 'Discrepancy').length
+  const totalCount = rows.length
+  const matchedCount = rows.filter((r) => r.audit_status === 'Matched').length
+  const discrepancyCount = totalCount - matchedCount
+  const matchedPct = totalCount > 0 ? ((matchedCount / totalCount) * 100).toFixed(1) : '0.0'
+  const discrepancyPct = totalCount > 0 ? ((discrepancyCount / totalCount) * 100).toFixed(1) : '0.0'
 
   return (
     <div className="rounded-lg border border-[#E2E8F0] bg-white p-6">
@@ -32,9 +36,16 @@ export function SettlementAuditTable({ rows }: SettlementAuditTableProps) {
               PDF Financial Settlement Reconciliation Audit
             </h3>
           </div>
-          <p className="mt-0.5 text-xs text-[#475569]">
-            Owner-only weekly comparison between system net revenue and partner PDF payouts (
-            <span className="font-medium text-[#DC2626]">{discrepancyCount} discrepancies</span>).
+          <p className="mt-1 text-xs text-[#475569] tabular-nums">
+            Matched:{' '}
+            <span className="font-semibold text-[#059669]">
+              {matchedCount}/{totalCount} ({matchedPct}%)
+            </span>
+            {' · '}
+            Discrepancy:{' '}
+            <span className="font-semibold text-[#DC2626]">
+              {discrepancyCount}/{totalCount} ({discrepancyPct}%)
+            </span>
           </p>
         </div>
 
@@ -46,7 +57,7 @@ export function SettlementAuditTable({ rows }: SettlementAuditTableProps) {
               onClick={() => setStatusFilter(status)}
               className={`rounded px-2.5 py-1 font-medium transition-colors ${
                 statusFilter === status
-                  ? 'bg-white text-[#0F172A] shadow-xs border border-[#E2E8F0]'
+                  ? 'border border-[#E2E8F0] bg-white text-[#0F172A] shadow-xs'
                   : 'text-[#475569] hover:text-[#0F172A]'
               }`}
             >

@@ -1,4 +1,4 @@
-import { Clock, AlertTriangle, PackageCheck, ShieldCheck, Wallet } from 'lucide-react'
+import { AlertTriangle, Clock, PackageCheck, ShieldCheck, Wallet } from 'lucide-react'
 import type { UserRole } from '../types/database'
 
 interface KpiCardsProps {
@@ -31,52 +31,53 @@ export function KpiCards({
   return (
     <section
       aria-label="Primary KPIs"
-      className={`grid gap-4 sm:grid-cols-2 ${isOwner ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
+      className={`grid gap-4 sm:grid-cols-2 ${isOwner ? 'xl:grid-cols-5' : 'xl:grid-cols-4'}`}
     >
-      <div className="rounded-lg border border-[#E2E8F0] bg-white p-5">
-        <div className="flex items-center justify-between text-xs font-medium text-[#475569]">
-          <span>Total Valid Orders</span>
-          <PackageCheck className="h-4 w-4 text-[#1E3A8A]" />
+      <div className="min-w-0 rounded-lg border border-[#E2E8F0] bg-white p-4">
+        <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#475569]">
+          <span className="truncate">Total Valid Orders</span>
+          <PackageCheck className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
         </div>
-        <p className="mt-2 text-2xl font-semibold tabular-nums text-[#0F172A]">
+        <p className="mt-2 text-xl font-semibold tabular-nums text-[#0F172A]">
           {totalOrders.toLocaleString('en-US')}
         </p>
         <p className="mt-1 text-xs text-[#475569]">Cleaned Star Schema records</p>
       </div>
 
       {isOwner && (
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-[#475569]">
-            <span>Total Net Revenue</span>
-            <Wallet className="h-4 w-4 text-[#059669]" />
+        <div className="min-w-0 rounded-lg border border-[#E2E8F0] bg-white p-4">
+          <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#475569]">
+            <span className="truncate">Total Net Revenue</span>
+            <Wallet className="h-4 w-4 shrink-0 text-[#059669]" />
           </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-[#0F172A]">
+          <p className="mt-2 truncate text-base font-semibold tabular-nums text-[#0F172A] sm:text-lg">
             {formatIdr(totalNetRevenue)}
           </p>
           <p className="mt-1 text-xs text-[#475569]">After platform commission</p>
         </div>
       )}
 
-      <div className="rounded-lg border border-[#E2E8F0] bg-white p-5">
-        <div className="flex items-center justify-between text-xs font-medium text-[#475569]">
-          <span>Avg Kitchen Prep</span>
-          <Clock className="h-4 w-4 text-[#1E3A8A]" />
+      <div className="min-w-0 rounded-lg border border-[#E2E8F0] bg-white p-4">
+        <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#475569]">
+          <span className="truncate">Avg Kitchen Prep</span>
+          <Clock className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
         </div>
-        <p className="mt-2 text-2xl font-semibold tabular-nums text-[#0F172A]">
-          {avgKitchenPrepMins.toFixed(1)} <span className="text-sm font-normal text-[#475569]">mins</span>
+        <p className="mt-2 text-xl font-semibold tabular-nums text-[#0F172A]">
+          {avgKitchenPrepMins.toFixed(1)}{' '}
+          <span className="text-xs font-normal text-[#475569]">mins</span>
         </p>
         <p className="mt-1 text-xs text-[#475569]">Order placed to courier pickup</p>
       </div>
 
-      <div className="rounded-lg border border-[#E2E8F0] bg-white p-5">
-        <div className="flex items-center justify-between text-xs font-medium text-[#475569]">
-          <span>Late Delivery (&gt;30m)</span>
+      <div className="min-w-0 rounded-lg border border-[#E2E8F0] bg-white p-4">
+        <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#475569]">
+          <span className="truncate">Late Delivery (&gt;30m)</span>
           <AlertTriangle
-            className={`h-4 w-4 ${lateDeliveryPct > 25 ? 'text-[#DC2626]' : 'text-[#D97706]'}`}
+            className={`h-4 w-4 shrink-0 ${lateDeliveryPct > 25 ? 'text-[#DC2626]' : 'text-[#D97706]'}`}
           />
         </div>
         <p
-          className={`mt-2 text-2xl font-semibold tabular-nums ${
+          className={`mt-2 text-xl font-semibold tabular-nums ${
             lateDeliveryPct > 25 ? 'text-[#DC2626]' : 'text-[#0F172A]'
           }`}
         >
@@ -85,12 +86,12 @@ export function KpiCards({
         <p className="mt-1 text-xs text-[#475569]">SLA breach threshold &gt; 30 mins</p>
       </div>
 
-      <div className="rounded-lg border border-[#E2E8F0] bg-white p-5">
-        <div className="flex items-center justify-between text-xs font-medium text-[#475569]">
-          <span>Data Quality Score</span>
-          <ShieldCheck className="h-4 w-4 text-[#059669]" />
+      <div className="min-w-0 rounded-lg border border-[#E2E8F0] bg-white p-4">
+        <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#475569]">
+          <span className="truncate">Data Quality Score</span>
+          <ShieldCheck className="h-4 w-4 shrink-0 text-[#059669]" />
         </div>
-        <p className="mt-2 text-2xl font-semibold tabular-nums text-[#059669]">
+        <p className="mt-2 text-xl font-semibold tabular-nums text-[#059669]">
           {dqScorePct.toFixed(2)}%
         </p>
         <p className="mt-1 text-xs text-[#475569]">5-dimension ETL validation</p>

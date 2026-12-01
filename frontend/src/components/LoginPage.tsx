@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { AlertCircle, Lock, ShieldCheck, UtensilsCrossed } from 'lucide-react'
+import { AlertCircle, Lock, UtensilsCrossed } from 'lucide-react'
 import { authenticateUser } from '../lib/auth'
 import type { AuthSession } from '../types/auth'
 
@@ -93,17 +93,6 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
             <span>{loading ? 'Signing in...' : 'Sign In to Dashboard'}</span>
           </button>
         </form>
-
-        <div className="mt-6 border-t border-[#E2E8F0] pt-4">
-          <div className="flex items-start gap-2 text-xs text-[#475569]">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
-            <p>
-              Authenticated via <span className="font-medium text-[#0F172A]">Supabase Auth</span>.
-              Each <span className="font-medium text-[#0F172A]">kitchen_supervisor</span> account is
-              automatically scoped to its assigned branch.
-            </p>
-          </div>
-        </div>
       </div>
     </div>
   )
