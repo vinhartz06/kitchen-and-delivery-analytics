@@ -1,8 +1,8 @@
 # 🍽️ Kitchen & Delivery Analytics
 
-*Enterprise Data System — Online Kitchen & Delivery Analytics*
-**Penulis:** Jonathan Vincent H. (24.K1.0065)
-**Live Demo:** [https://kitchen-and-delivery-analytics.vercel.app/](https://kitchen-and-delivery-analytics.vercel.app/)
+*Enterprise Data System — Online Kitchen & Delivery Analytics*  
+**Penulis:** Jonathan Vincent H. (24.K1.0065)  
+**Live Demo:** [https://kitchen-and-delivery-analytics.vercel.app/](https://kitchen-and-delivery-analytics.vercel.app/)  
 **Sumber Dataset:** [https://github.com/vinhartz06/kitchen-and-delivery-analytics](https://github.com/vinhartz06/kitchen-and-delivery-analytics)
 
 ---
