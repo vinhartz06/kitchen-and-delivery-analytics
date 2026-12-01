@@ -75,6 +75,7 @@ export function Dashboard({ session, isLocalMode, localStatus, onLogout }: Dashb
   const [settlements, setSettlements] = useState<SettlementAuditRow[]>([])
   const [qualityLogs, setQualityLogs] = useState<EtlQualityLogRow[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadAllOrders, setLoadAllOrders] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const [selectedBranchKey, setSelectedBranchKey] = useState<number | null>(
@@ -119,8 +120,10 @@ export function Dashboard({ session, isLocalMode, localStatus, onLogout }: Dashb
       traffic,
     }
 
+    const maxRows = !isSupervisor && loadAllOrders ? 100000 : 10000
+
     Promise.all([
-      fetchOrdersByRole(session.role, filters, useFallback),
+      fetchOrdersByRole(session.role, filters, useFallback, maxRows),
       fetchSettlementAudit(session.role, filters.branchKey, useFallback),
       fetchQualityLogs(useFallback),
     ])
@@ -151,6 +154,7 @@ export function Dashboard({ session, isLocalMode, localStatus, onLogout }: Dashb
     weather,
     traffic,
     useFallback,
+    loadAllOrders,
   ])
 
   const kpis = useMemo(() => {
@@ -434,6 +438,50 @@ export function Dashboard({ session, isLocalMode, localStatus, onLogout }: Dashb
             {error}
           </div>
         )}
+
+        {!loading &&
+          !error &&
+          session.role === 'owner' &&
+          activeSection !== 'quality' &&
+          activeSection !== 'settlement' &&
+          (orders.length >= 10000 || loadAllOrders) && (
+            <div
+              className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-xs ${
+                loadAllOrders
+                  ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]'
+                  : 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1E3A8A]'
+              }`}
+            >
+              <span className="font-medium">
+                {loadAllOrders ? (
+                  <>
+                    Showing all{' '}
+                    <span className="font-bold tabular-nums">
+                      {orders.length.toLocaleString('en-US')}
+                    </span>{' '}
+                    valid orders.
+                  </>
+                ) : (
+                  <>
+                    Showing the latest{' '}
+                    <span className="font-bold tabular-nums">10,000</span> orders for fast
+                    loading.
+                  </>
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={() => setLoadAllOrders((prev) => !prev)}
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold text-white transition-colors ${
+                  loadAllOrders
+                    ? 'bg-[#059669] hover:bg-[#047857]'
+                    : 'bg-[#1E3A8A] hover:bg-[#1E40AF]'
+                }`}
+              >
+                {loadAllOrders ? 'Switch to Latest 10,000' : 'Load All Orders'}
+              </button>
+            </div>
+          )}
 
         {loading ? (
           <div className="rounded-lg border border-[#E2E8F0] bg-white p-12 text-center text-sm text-[#475569]">

@@ -139,7 +139,12 @@ export async function fetchOrdersByRole(
   const allRows: Array<SupervisorOrderRow | OwnerOrderRow> = []
 
   for (let offset = 0; offset < maxRows; offset += pageSize) {
-    let query = client.from(viewName).select('*').range(offset, offset + pageSize - 1)
+    let query = client
+      .from(viewName)
+      .select('*')
+      .order('date_key', { ascending: false })
+      .order('order_id', { ascending: false })
+      .range(offset, offset + pageSize - 1)
 
     if (filters.branchKey) {
       query = query.eq('branch_key', filters.branchKey)

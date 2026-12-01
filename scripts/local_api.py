@@ -174,7 +174,7 @@ class LocalApiHandler(BaseHTTPRequestHandler):
 
                 limit = int((qs.get("limit") or ["10000"])[0])
                 where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
-                sql = f"SELECT * FROM {view_name} {where_sql} LIMIT %s"
+                sql = f"SELECT * FROM {view_name} {where_sql} ORDER BY date_key DESC, order_id DESC LIMIT %s"
                 params.append(limit)
                 rows = self._run_scoped_query(role, header_branch, sql, tuple(params))
                 self._send_json(200, rows)
