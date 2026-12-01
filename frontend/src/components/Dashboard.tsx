@@ -7,6 +7,7 @@ import {
   DatabaseZap,
   FileCheck2,
   Filter,
+  Gauge,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -33,6 +34,7 @@ import type {
 } from '../types/database'
 import { BottleneckChart } from './BottleneckChart'
 import { ComplaintsChart } from './ComplaintsChart'
+import { KpiBreakdownPanel } from './KpiBreakdownPanel'
 import { KpiCards } from './KpiCards'
 import { QualityLogsPanel } from './QualityLogsPanel'
 import { SettlementAuditTable } from './SettlementAuditTable'
@@ -40,6 +42,7 @@ import { WeatherTrafficMatrix } from './WeatherTrafficMatrix'
 
 export type DashboardSection =
   | 'overview'
+  | 'kpis'
   | 'bottleneck'
   | 'weather'
   | 'complaints'
@@ -189,6 +192,7 @@ export function Dashboard({ session, isLocalMode, localStatus, onLogout }: Dashb
 
   const navItems: NavItem[] = [
     { id: 'overview', label: 'Operational & Analytics Overview', icon: LayoutDashboard },
+    { id: 'kpis', label: 'Primary KPIs & Breakdown', icon: Gauge },
     { id: 'bottleneck', label: 'Kitchen vs. Courier Bottleneck', icon: BarChart3 },
     { id: 'weather', label: 'Weather & Traffic Impact', icon: CloudSun },
     { id: 'complaints', label: 'Customer Complaints', icon: MessageSquareWarning },
@@ -437,6 +441,17 @@ export function Dashboard({ session, isLocalMode, localStatus, onLogout }: Dashb
           </div>
         ) : activeSection === 'quality' ? (
           <QualityLogsPanel logs={qualityLogs} />
+        ) : activeSection === 'kpis' ? (
+          <KpiBreakdownPanel
+            role={session.role}
+            orders={orders}
+            qualityLogs={qualityLogs}
+            totalOrders={kpis.totalOrders}
+            totalNetRevenue={kpis.totalNetRevenue}
+            avgKitchenPrepMins={kpis.avgKitchenPrepMins}
+            lateDeliveryPct={kpis.lateDeliveryPct}
+            dqScorePct={kpis.dqScorePct}
+          />
         ) : activeSection === 'bottleneck' ? (
           <BottleneckChart orders={orders} />
         ) : activeSection === 'weather' ? (
