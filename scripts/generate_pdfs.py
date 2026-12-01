@@ -88,10 +88,28 @@ def main(sample: int | None = None) -> Path:
 
     merged = orders_df.merge(telemetry_df, on="order_id", how="inner")
     merged["restaurant_code"] = merged["Delivery_person_ID"].apply(_extract_restaurant_code)
+
+    # Filter to valid orders matching etl_pipeline.py rules so Matched/Discrepancy aligns
     parsed_dates = pd.to_datetime(merged["Order_Date"].str.strip(), format="%d-%m-%Y", errors="coerce")
-    merged["week_number"] = parsed_dates.dt.isocalendar().week.astype("Int64")
-    merged = merged.dropna(subset=["week_number"]).copy()
-    merged["week_number"] = merged["week_number"].astype(int)
+    t_ord = pd.to_datetime(merged["Time_Orderd"].str.strip(), format="%H:%M:%S", errors="coerce")
+    t_pick = pd.to_datetime(merged["Time_Order_picked"].str.strip(), format="%H:%M:%S", errors="coerce")
+    prep_mins = (t_pick - t_ord).dt.total_seconds() / 60.0
+    prep_mins = prep_mins.where(prep_mins >= 0, prep_mins + 24 * 60)
+    deliv_mins = pd.to_numeric(
+        merged["Time_taken(min)"].astype(str).str.extract(r"(\d+(?:\.\d+)?)")[0],
+        errors="coerce",
+    )
+
+    valid_mask = (
+        parsed_dates.notna()
+        & t_ord.notna()
+        & t_pick.notna()
+        & prep_mins.between(0, 180)
+        & deliv_mins.notna()
+        & (deliv_mins >= 0)
+    )
+    merged = merged[valid_mask].copy()
+    merged["week_number"] = parsed_dates.loc[merged.index].dt.isocalendar().week.astype(int)
 
     merged["gross_amount"] = pd.to_numeric(merged["gross_amount"], errors="coerce").fillna(0.0)
     merged["commission_pct"] = pd.to_numeric(merged["commission_pct"], errors="coerce").fillna(0.2)
