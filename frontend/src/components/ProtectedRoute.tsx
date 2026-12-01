@@ -29,7 +29,7 @@ export function ProtectedRoute({
           <span>Access Denied (RBAC Policy)</span>
         </div>
         <p className="mt-1 text-xs">
-          Role <code className="font-mono">{session.role}</code> is not authorized to view this resource.
+          Role <span className="font-semibold">{session.role}</span> is not authorized to view this resource.
         </p>
       </div>
     )

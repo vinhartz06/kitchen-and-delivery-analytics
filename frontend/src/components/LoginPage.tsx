@@ -35,7 +35,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
             <UtensilsCrossed className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-base font-semibold tracking-tight text-[#0F172A]">
+            <h1 className="font-serif text-lg font-semibold tracking-tight text-[#0F172A]">
               Kitchen &amp; Delivery Analytics
             </h1>
             <p className="text-xs text-[#475569]">
@@ -99,8 +99,8 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
             <p>
               Authenticated via <span className="font-medium text-[#0F172A]">Supabase Auth</span>.
-              Each <code className="font-mono">kitchen_supervisor</code> account is automatically
-              scoped to its assigned branch.
+              Each <span className="font-medium text-[#0F172A]">kitchen_supervisor</span> account is
+              automatically scoped to its assigned branch.
             </p>
           </div>
         </div>

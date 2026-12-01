@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import {
   AlertCircle,
-  BarChart3,
   CheckCircle2,
   LogOut,
   ShieldCheck,
   UtensilsCrossed,
 } from 'lucide-react'
+import { Dashboard } from './components/Dashboard'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { clearSession, getStoredSession, restoreSupabaseSession } from './lib/auth'
 import { checkDatabaseConnection } from './lib/queries'
@@ -36,8 +36,9 @@ export function App() {
 
   useEffect(() => {
     if (!session) return
+    const useFallback = session.authSource === 'local_fallback'
     let active = true
-    checkDatabaseConnection()
+    checkDatabaseConnection(useFallback)
       .then((res) => {
         if (!active) return
         setDbStatus({ state: res.ok ? 'ok' : 'error', message: res.message })
@@ -68,7 +69,7 @@ export function App() {
                   <UtensilsCrossed className="h-5 w-5" />
                 </div>
                 <div>
-                  <h1 className="text-base font-semibold tracking-tight text-[#0F172A]">
+                  <h1 className="font-serif text-lg font-semibold tracking-tight text-[#0F172A]">
                     Kitchen &amp; Delivery Analytics
                   </h1>
                   <p className="text-xs text-[#475569]">
@@ -79,7 +80,7 @@ export function App() {
 
               <div className="flex flex-wrap items-center gap-2.5">
                 <div
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs ${
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs ${
                     dbStatus.state === 'ok'
                       ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#059669]'
                       : dbStatus.state === 'error'
@@ -92,21 +93,22 @@ export function App() {
                   ) : (
                     <AlertCircle className="h-3.5 w-3.5" />
                   )}
-                  <span>{isSupabaseConfigured ? dbStatus.message : 'Set frontend/.env'}</span>
+                  <span>
+                    {session.authSource === 'local_fallback' || !isSupabaseConfigured
+                      ? dbStatus.message
+                      : dbStatus.message}
+                  </span>
                 </div>
 
                 <div className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#1E3A8A]" />
                   <span className="font-medium text-[#0F172A]">{session.displayName}</span>
-                  <span className="font-mono text-[11px] text-[#475569]">({session.role})</span>
+                  <span className="text-[11px] text-[#475569]">({session.role})</span>
                   {session.lockedBranchCode && (
-                    <span className="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#1E3A8A]">
+                    <span className="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 text-[11px] font-medium text-[#1E3A8A]">
                       {session.lockedBranchCode}
                     </span>
                   )}
-                  <span className="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[10px] text-[#475569]">
-                    {session.authSource}
-                  </span>
                 </div>
 
                 <button
@@ -121,32 +123,8 @@ export function App() {
             </div>
           </header>
 
-          <main className="mx-auto max-w-7xl px-6 py-8">
-            <div className="rounded-lg border border-[#E2E8F0] bg-white p-6">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
-                <BarChart3 className="h-4 w-4 text-[#1E3A8A]" />
-                <span>Supabase Auth RBAC Session Active</span>
-              </div>
-              <p className="mt-1 text-sm text-[#475569]">
-                Signed in as <code className="font-mono text-xs text-[#0F172A]">{session.email}</code>{' '}
-                with governance role{' '}
-                <code className="font-mono text-xs text-[#1E3A8A]">{session.role}</code>
-                {session.lockedBranchCode ? (
-                  <>
-                    {' '}
-                    (locked to branch{' '}
-                    <code className="font-mono text-xs text-[#1E3A8A]">
-                      {session.lockedBranchCode}
-                    </code>
-                    )
-                  </>
-                ) : null}
-                .
-                {session.role === 'owner'
-                  ? ' Financial metrics and PDF settlement audit are enabled across all branches.'
-                  : ' Financial columns and PDF settlement audit are hidden per RLS policy.'}
-              </p>
-            </div>
+          <main className="mx-auto max-w-7xl px-6 py-6">
+            <Dashboard session={session} />
           </main>
         </div>
       )}
