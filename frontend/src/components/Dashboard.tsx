@@ -272,11 +272,11 @@ export function Dashboard({ session, isLocalMode, localStatus, onLogout }: Dashb
         </div>
 
         {/* Navigation Links */}
-        <nav aria-label="Dashboard Navigation" className="flex-1 overflow-y-auto p-3">
-          <div className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+        <nav aria-label="Dashboard Navigation" className="flex flex-1 min-h-0 flex-col justify-center overflow-y-auto p-3">
+          <div className="mb-2 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
             Analytics Views
           </div>
-          <ul className="space-y-0.5">
+          <ul className="flex flex-col gap-[clamp(2px,0.8vh,10px)]">
             {visibleNavItems.map((item) => {
               const Icon = item.icon
               const active = activeSection === item.id
@@ -285,7 +285,7 @@ export function Dashboard({ session, isLocalMode, localStatus, onLogout }: Dashb
                   <button
                     type="button"
                     onClick={() => handleSelectSection(item.id)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
+                    className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-[clamp(6px,0.85vh,10px)] text-left text-xs font-medium transition-colors ${
                       active
                         ? 'border border-[#E2E8F0] bg-[#F8FAFC] text-[#1E3A8A]'
                         : 'border border-transparent text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
