@@ -2,6 +2,7 @@
 
 *Enterprise Data System — Online Kitchen & Delivery Analytics*
 **Penulis:** Jonathan Vincent H. (24.K1.0065)
+**Live Demo:** [https://kitchen-and-delivery-analytics.vercel.app/](https://kitchen-and-delivery-analytics.vercel.app/)
 **Sumber Dataset:** [https://github.com/vinhartz06/kitchen-and-delivery-analytics](https://github.com/vinhartz06/kitchen-and-delivery-analytics)
 
 ---
@@ -41,9 +42,7 @@ Sistem ini menyelesaikan empat permasalahan bisnis utama:
 
 ### Versi Online (Vercel + Supabase)
 
-- **Live Demo:** `[https://your-vercel-app.vercel.app](https://your-vercel-app.vercel.app)` *(ganti dengan URL deploy Vercel Anda)*
-
-Buka tautan Live Demo di atas, lalu masuk menggunakan salah satu akun berikut:
+Buka tautan Live Demo, lalu masuk menggunakan salah satu akun berikut:
 
 | Peran                            | Email                                  | Password          | Cakupan Akses                                                       |
 | :------------------------------- | :------------------------------------- | :---------------- | :------------------------------------------------------------------ |
@@ -56,7 +55,7 @@ Buka tautan Live Demo di atas, lalu masuk menggunakan salah satu akun berikut:
 
 ### 💻 Menjalankan Secara Lokal (Dari GitHub — PostgreSQL Lokal)
 
-Panduan ini sepenuhnya menggunakan **PostgreSQL lokal** di komputer Anda (tanpa perlu koneksi Supabase).
+Panduan ini sepenuhnya menggunakan **PostgreSQL lokal** di komputer Anda.
 
 #### Prasyarat
 
@@ -98,8 +97,7 @@ Panduan ini sepenuhnya menggunakan **PostgreSQL lokal** di komputer Anda (tanpa 
    pip install -r requirements.txt
    ```
 
-   > **Catatan Folder `data/`:** Cek terlebih dahulu apakah folder `data/raw/` (`combined_orders.csv`, `kitchen_telemetry_logs.json`, `customer_reviews.json`, dan `settlement_pdfs/`) sudah tersedia di repository. **Jika sudah ada, Anda tidak perlu menjalankan `python scripts/generate_sources.py` lagi**, langsung lanjut ke langkah ETL di bawah. Jika belum ada, jalankan `python scripts/generate_sources.py` terlebih dahulu.
-   >
+   > **Catatan Folder `data/`:** Folder `data/raw/` (`combined_orders.csv`, `kitchen_telemetry_logs.json`, `customer_reviews.json`, dan `settlement_pdfs/`) sudah tersedia di repository. Anda tetap dapat menjalankan `python scripts/generate_sources.py` jika ingin membangkitkan ulang seluruh sumber hybrid dari `train.csv` & `test.csv` secara bersih. **Langkah 5 (`etl_pipeline.py`) tetap wajib dijalankan** agar seluruh tabel Star Schema serta skor kualitas data (`etl_quality_logs`) terisi di PostgreSQL lokal.
 5. **Jalankan Pipeline ETL ke PostgreSQL Lokal**
 
    ```bash
