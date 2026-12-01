@@ -6,45 +6,6 @@ import type { UserRole } from '../types/database'
 
 const SESSION_KEY = 'eds_kda_session_v1'
 
-interface FallbackAccount {
-  email: string
-  password: string
-  displayName: string
-  role: UserRole
-  restaurantCode: string | null
-}
-
-const LOCAL_FALLBACK_ACCOUNTS: FallbackAccount[] = [
-  {
-    email: 'owner@kitchen.local',
-    password: 'owner123',
-    displayName: 'Head of Operations',
-    role: 'owner',
-    restaurantCode: null,
-  },
-  {
-    email: 'supervisor.indores13@kitchen.local',
-    password: 'supervisor123',
-    displayName: 'Supervisor INDORES13',
-    role: 'kitchen_supervisor',
-    restaurantCode: 'INDORES13',
-  },
-  {
-    email: 'supervisor.bangres18@kitchen.local',
-    password: 'supervisor123',
-    displayName: 'Supervisor BANGRES18',
-    role: 'kitchen_supervisor',
-    restaurantCode: 'BANGRES18',
-  },
-  {
-    email: 'supervisor.chenres12@kitchen.local',
-    password: 'supervisor123',
-    displayName: 'Supervisor CHENRES12',
-    role: 'kitchen_supervisor',
-    restaurantCode: 'CHENRES12',
-  },
-]
-
 function resolveRole(user: User): UserRole {
   const metaRole =
     (user.app_metadata?.role as string | undefined) ??
@@ -139,7 +100,6 @@ export async function authenticateUser(email: string, password: string): Promise
       if (!error && data.user) {
         return await mapSupabaseUser(data.user)
       }
-      // If Supabase responded with an auth rejection (not a network/offline error), reject immediately
       if (error && error.status !== 0 && !error.message.toLowerCase().includes('fetch')) {
         throw new Error(error.message || 'Invalid email or password.')
       }
@@ -151,11 +111,10 @@ export async function authenticateUser(email: string, password: string): Promise
       ) {
         throw err
       }
-      // Network/offline error -> fall through to Local Offline Fallback
     }
   }
 
-  // Mode 2: Local PostgreSQL (app_users via local_api.py) -> Offline Fallback
+  // Mode 2: Local PostgreSQL (requires python scripts/local_api.py + database/users.sql)
   const localApiUrl =
     (import.meta.env.VITE_LOCAL_API_URL as string | undefined) ?? 'http://127.0.0.1:8000'
   try {
@@ -184,28 +143,14 @@ export async function authenticateUser(email: string, password: string): Promise
     if (res.status === 401) {
       throw new Error('Invalid email or password.')
     }
+    const errBody = (await res.json().catch(() => ({}))) as { error?: string }
+    throw new Error(errBody.error ?? 'Local authentication failed.')
   } catch (err) {
     if (err instanceof Error && err.message === 'Invalid email or password.') {
       throw err
     }
-    // If local_api.py is unreachable or app_users isn't installed, fall through to in-app list
+    throw new Error('Local API is not running. Start `python scripts/local_api.py` to sign in locally.')
   }
-
-  const localMatch = LOCAL_FALLBACK_ACCOUNTS.find(
-    (acc) => acc.email === cleanEmail && acc.password === password,
-  )
-  if (!localMatch) {
-    throw new Error('Invalid email or password.')
-  }
-
-  return buildSession({
-    userId: `local_${localMatch.email}`,
-    email: localMatch.email,
-    displayName: localMatch.displayName,
-    role: localMatch.role,
-    restaurantCode: localMatch.restaurantCode,
-    authSource: 'local_fallback',
-  })
 }
 
 export async function restoreSupabaseSession(): Promise<AuthSession | null> {

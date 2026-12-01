@@ -175,7 +175,7 @@ Semua 6 tabel inti mengaktifkan `ENABLE ROW LEVEL SECURITY` dengan penegakan kea
 ### Catatan Fallback Autentikasi Lokal
 
 - Pada mode **online**, autentikasi dikelola oleh **Supabase Auth** (`auth.users` + metadata `role` & `restaurant_code`).
-- Pada mode **lokal / offline**, [`database/users.sql`](./database/users.sql) menyediakan tabel `app_users` (hash `pgcrypto`) dan fungsi `verify_local_login` di PostgreSQL lokal yang dipanggil oleh `scripts/local_api.py` (`POST /api/login`), serta fallback akun di `frontend/src/lib/auth.ts` (`owner123` / `supervisor123`).
+- Pada mode **lokal / offline**, [`database/users.sql`](./database/users.sql) menyediakan tabel `app_users` (hash `pgcrypto`) dan fungsi `verify_local_login` di PostgreSQL lokal yang dipanggil oleh `scripts/local_api.py` (`POST /api/login`)—sehingga `local_api.py` wajib berjalan untuk login lokal.
 
 ---
 
