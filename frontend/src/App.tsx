@@ -104,6 +104,9 @@ export function App() {
                       {session.lockedBranchCode}
                     </span>
                   )}
+                  <span className="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[10px] text-[#475569]">
+                    {session.authSource}
+                  </span>
                 </div>
 
                 <button
