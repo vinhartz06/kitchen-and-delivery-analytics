@@ -39,6 +39,18 @@ export async function checkDatabaseConnection(): Promise<{ ok: boolean; message:
   return { ok: true, message: 'Connected to Supabase PostgreSQL' }
 }
 
+export async function fetchBranchByCode(restaurantCode: string): Promise<DimBranch | null> {
+  const client = requireClient()
+  const { data, error } = await client
+    .from('dim_branch')
+    .select('branch_key, restaurant_code, city_type, latitude, longitude')
+    .eq('restaurant_code', restaurantCode.trim().toUpperCase())
+    .maybeSingle()
+
+  if (error) throw error
+  return (data as DimBranch | null) ?? null
+}
+
 export async function fetchBranches(lockedBranchKey?: number | null): Promise<DimBranch[]> {
   const client = requireClient()
   let query = client

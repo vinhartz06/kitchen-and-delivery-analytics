@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
   AlertCircle,
-  ArrowLeftRight,
   BarChart3,
   CheckCircle2,
   LogOut,
@@ -9,12 +8,7 @@ import {
   UtensilsCrossed,
 } from 'lucide-react'
 import { ProtectedRoute } from './components/ProtectedRoute'
-import {
-  clearSession,
-  getStoredSession,
-  restoreSupabaseSession,
-  switchSessionRole,
-} from './lib/auth'
+import { clearSession, getStoredSession, restoreSupabaseSession } from './lib/auth'
 import { checkDatabaseConnection } from './lib/queries'
 import { isSupabaseConfigured } from './lib/supabase'
 import type { AuthSession } from './types/auth'
@@ -61,12 +55,6 @@ export function App() {
   async function handleLogout() {
     await clearSession()
     setSession(null)
-  }
-
-  function handleRoleSwitch() {
-    if (!session) return
-    const nextRole = session.role === 'owner' ? 'kitchen_supervisor' : 'owner'
-    setSession(switchSessionRole(session, nextRole))
   }
 
   return (
@@ -120,16 +108,6 @@ export function App() {
 
                 <button
                   type="button"
-                  onClick={handleRoleSwitch}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
-                  title="Demo Role Switcher"
-                >
-                  <ArrowLeftRight className="h-3.5 w-3.5 text-[#1E3A8A]" />
-                  <span>Switch Role</span>
-                </button>
-
-                <button
-                  type="button"
                   onClick={handleLogout}
                   className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-medium text-[#475569] hover:text-[#DC2626]"
                 >
@@ -149,9 +127,20 @@ export function App() {
               <p className="mt-1 text-sm text-[#475569]">
                 Signed in as <code className="font-mono text-xs text-[#0F172A]">{session.email}</code>{' '}
                 with governance role{' '}
-                <code className="font-mono text-xs text-[#1E3A8A]">{session.role}</code>.
+                <code className="font-mono text-xs text-[#1E3A8A]">{session.role}</code>
+                {session.lockedBranchCode ? (
+                  <>
+                    {' '}
+                    (locked to branch{' '}
+                    <code className="font-mono text-xs text-[#1E3A8A]">
+                      {session.lockedBranchCode}
+                    </code>
+                    )
+                  </>
+                ) : null}
+                .
                 {session.role === 'owner'
-                  ? ' Financial metrics and PDF settlement audit are enabled.'
+                  ? ' Financial metrics and PDF settlement audit are enabled across all branches.'
                   : ' Financial columns and PDF settlement audit are hidden per RLS policy.'}
               </p>
             </div>

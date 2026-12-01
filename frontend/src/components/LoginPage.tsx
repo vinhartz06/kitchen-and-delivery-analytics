@@ -1,10 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { AlertCircle, Lock, ShieldCheck, UtensilsCrossed } from 'lucide-react'
 import { authenticateUser } from '../lib/auth'
-import { fetchBranches } from '../lib/queries'
-import { isSupabaseConfigured } from '../lib/supabase'
 import type { AuthSession } from '../types/auth'
-import type { DimBranch } from '../types/database'
 
 interface LoginPageProps {
   onLoginSuccess: (session: AuthSession) => void
@@ -13,38 +10,15 @@ interface LoginPageProps {
 export function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [selectedBranchKey, setSelectedBranchKey] = useState<string>('')
-  const [branches, setBranches] = useState<DimBranch[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  const showBranchSelector = email.trim().toLowerCase().includes('supervisor')
-
-  useEffect(() => {
-    if (!isSupabaseConfigured) return
-    let active = true
-    fetchBranches()
-      .then((rows) => {
-        if (active) setBranches(rows)
-      })
-      .catch(() => {
-        // Non-blocking on login screen if DB isn't populated yet
-      })
-    return () => {
-      active = false
-    }
-  }, [])
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
     setLoading(true)
     try {
-      const branch =
-        showBranchSelector && selectedBranchKey
-          ? branches.find((b) => String(b.branch_key) === selectedBranchKey) ?? null
-          : null
-      const session = await authenticateUser(email, password, branch)
+      const session = await authenticateUser(email, password)
       onLoginSuccess(session)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Authentication failed')
@@ -103,27 +77,6 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
             />
           </div>
 
-          {showBranchSelector && (
-            <div>
-              <label htmlFor="branch-lock" className="block text-xs font-medium text-[#0F172A]">
-                Branch Scope (Optional Lock for Kitchen Supervisor)
-              </label>
-              <select
-                id="branch-lock"
-                value={selectedBranchKey}
-                onChange={(e) => setSelectedBranchKey(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] outline-none focus:border-[#1E3A8A]"
-              >
-                <option value="">All Branches (Operational View)</option>
-                {branches.map((b) => (
-                  <option key={b.branch_key} value={b.branch_key}>
-                    {b.restaurant_code} — {b.city_type}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
           {error && (
             <div className="flex items-start gap-2 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs text-[#DC2626]">
               <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -146,9 +99,8 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
             <p>
               Authenticated via <span className="font-medium text-[#0F172A]">Supabase Auth</span>.
-              Accounts (<code className="font-mono">owner</code> &amp;{' '}
-              <code className="font-mono">kitchen_supervisor</code>) are provisioned by your
-              administrator in Supabase Dashboard.
+              Each <code className="font-mono">kitchen_supervisor</code> account is automatically
+              scoped to its assigned branch.
             </p>
           </div>
         </div>
