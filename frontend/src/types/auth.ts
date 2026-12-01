@@ -1,6 +1,6 @@
 import type { UserRole } from './database'
 
-export type AuthSource = 'supabase' | 'db_rpc' | 'local_fallback'
+export type AuthSource = 'supabase' | 'local_fallback'
 
 export interface AuthSession {
   userId: string

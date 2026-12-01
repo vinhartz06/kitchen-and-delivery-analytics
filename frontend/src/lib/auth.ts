@@ -129,7 +129,7 @@ async function mapSupabaseUser(user: User): Promise<AuthSession> {
 export async function authenticateUser(email: string, password: string): Promise<AuthSession> {
   const cleanEmail = email.trim().toLowerCase()
 
-  // Tier 1: Supabase Auth
+  // Mode 1: Live Supabase Auth (strict authenticated JWT)
   if (supabase) {
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -139,46 +139,23 @@ export async function authenticateUser(email: string, password: string): Promise
       if (!error && data.user) {
         return await mapSupabaseUser(data.user)
       }
-    } catch {
-      // Proceed to Tier 2 fallback if Supabase Auth is unreachable
-    }
-
-    // Tier 2: PostgreSQL app_users RPC (database/users.sql)
-    try {
-      const { data: rpcRows, error: rpcError } = await supabase.rpc('verify_local_login', {
-        p_email: cleanEmail,
-        p_password: password,
-      })
-      if (!rpcError && Array.isArray(rpcRows) && rpcRows.length > 0) {
-        const row = rpcRows[0] as {
-          user_id: number
-          email: string
-          display_name: string
-          role: UserRole
-          restaurant_code: string | null
-        }
-        return await buildSession({
-          userId: `db_${row.user_id}`,
-          email: row.email,
-          displayName: row.display_name,
-          role: row.role,
-          restaurantCode: row.restaurant_code,
-          authSource: 'db_rpc',
-        })
-      }
-      // If RPC ran cleanly and returned 0 rows, credentials are invalid
-      if (!rpcError && Array.isArray(rpcRows) && rpcRows.length === 0) {
-        throw new Error('Invalid email or password.')
+      // If Supabase responded with an auth rejection (not a network/offline error), reject immediately
+      if (error && error.status !== 0 && !error.message.toLowerCase().includes('fetch')) {
+        throw new Error(error.message || 'Invalid email or password.')
       }
     } catch (err) {
-      if (err instanceof Error && err.message === 'Invalid email or password.') {
+      if (
+        err instanceof Error &&
+        !err.message.toLowerCase().includes('fetch') &&
+        !err.message.toLowerCase().includes('network')
+      ) {
         throw err
       }
-      // Proceed to Tier 3 if RPC is not installed or Supabase is offline
+      // Network/offline error -> fall through to Local Offline Fallback
     }
   }
 
-  // Tier 3: Offline / Local Fallback
+  // Mode 2: Local Offline Fallback (when Supabase is unconfigured or offline)
   const localMatch = LOCAL_FALLBACK_ACCOUNTS.find(
     (acc) => acc.email === cleanEmail && acc.password === password,
   )
@@ -198,7 +175,7 @@ export async function authenticateUser(email: string, password: string): Promise
 
 export async function restoreSupabaseSession(): Promise<AuthSession | null> {
   const stored = getStoredSession()
-  if (stored && (stored.authSource === 'db_rpc' || stored.authSource === 'local_fallback')) {
+  if (stored?.authSource === 'local_fallback') {
     return stored
   }
   if (!supabase) return stored

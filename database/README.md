@@ -14,7 +14,7 @@ File [`schema.sql`](./schema.sql) membangun struktur Data Warehouse **Kitchen & 
   Tabel virtual (*View*) yang menggabungkan tabel fakta & dimensi siap pakai sesuai peran pengguna, sehingga aplikasi cukup membaca view tanpa menulis `JOIN` berulang dan tanpa membocorkan kolom sensitif.
 - **RBAC & Row-Level Security (RLS)**  
   Pengamanan data di level database menggunakan peran (`eds_owner` dan `eds_kitchen_supervisor`). `eds_owner` memiliki akses penuh ke seluruh data termasuk finansial dan audit PDF, sedangkan `eds_kitchen_supervisor` diblokir dari kolom uang serta tabel audit PDF dan dapat dikunci per cabang (`app.branch_key`).  
-  Untuk koneksi langsung frontend React/Vercel ke Supabase via `anon key` (tanpa backend), bagian akhir `schema.sql` juga otomatis menambahkan izin `SELECT` dan policy RLS bagi role `anon` & `authenticated` jika role tersebut tersedia di database.
+  Untuk koneksi frontend React/Vercel ke Supabase (tanpa backend), akses baca hanya diberikan ke role **`authenticated`** (pengguna yang login resmi via Supabase Auth) dengan kebijakan RLS berbasis `auth.jwt()`. Akses **`anon`** (tanpa login) dicabut total sehingga data tidak dapat dibaca tanpa autentikasi.
 
 ---
 

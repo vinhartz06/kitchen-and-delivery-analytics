@@ -80,7 +80,8 @@ CREATE INDEX IF NOT EXISTS idx_fact_settlement_status ON fact_settlement_audit(a
 
 -- 4. GOVERNANCE DATABASE VIEWS
 -- Operational view for kitchen_supervisor: excludes all financial columns
-CREATE OR REPLACE VIEW vw_kitchen_supervisor_orders AS
+CREATE OR REPLACE VIEW vw_kitchen_supervisor_orders
+WITH (security_invoker = true) AS
 SELECT
     f.order_id,
     f.date_key,
@@ -111,7 +112,8 @@ JOIN dim_branch b ON f.branch_key = b.branch_key
 JOIN dim_environment e ON f.env_key = e.env_key;
 
 -- Full executive view for owner: includes financial metrics
-CREATE OR REPLACE VIEW vw_owner_orders AS
+CREATE OR REPLACE VIEW vw_owner_orders
+WITH (security_invoker = true) AS
 SELECT
     f.order_id,
     f.date_key,
@@ -147,7 +149,8 @@ JOIN dim_branch b ON f.branch_key = b.branch_key
 JOIN dim_environment e ON f.env_key = e.env_key;
 
 -- Executive settlement audit view for owner
-CREATE OR REPLACE VIEW vw_owner_settlement_audit AS
+CREATE OR REPLACE VIEW vw_owner_settlement_audit
+WITH (security_invoker = true) AS
 SELECT
     a.audit_id,
     a.branch_key,
@@ -257,12 +260,17 @@ CREATE POLICY p_settlement_supervisor_deny ON fact_settlement_audit
     FOR SELECT TO eds_kitchen_supervisor
     USING (false);
 
--- Supabase PostgREST (anon / authenticated) support for direct frontend connection
+-- Supabase PostgREST (authenticated ONLY, strict zero-trust JWT RLS — no anon access)
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
-        GRANT SELECT ON dim_branch, dim_time, dim_environment, fact_orders, fact_settlement_audit, etl_quality_logs TO anon, authenticated;
-        GRANT SELECT ON vw_kitchen_supervisor_orders, vw_owner_orders, vw_owner_settlement_audit TO anon, authenticated;
+        REVOKE ALL ON dim_branch, dim_time, dim_environment, fact_orders, fact_settlement_audit, etl_quality_logs FROM anon;
+        REVOKE ALL ON vw_kitchen_supervisor_orders, vw_owner_orders, vw_owner_settlement_audit FROM anon;
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+        GRANT SELECT ON dim_branch, dim_time, dim_environment, fact_orders, fact_settlement_audit, etl_quality_logs TO authenticated;
+        GRANT SELECT ON vw_kitchen_supervisor_orders, vw_owner_orders, vw_owner_settlement_audit TO authenticated;
 
         DROP POLICY IF EXISTS p_supa_dim_branch ON dim_branch;
         DROP POLICY IF EXISTS p_supa_dim_time ON dim_time;
@@ -271,12 +279,42 @@ BEGIN
         DROP POLICY IF EXISTS p_supa_fact_orders ON fact_orders;
         DROP POLICY IF EXISTS p_supa_settlement ON fact_settlement_audit;
 
-        CREATE POLICY p_supa_dim_branch ON dim_branch FOR SELECT TO anon, authenticated USING (true);
-        CREATE POLICY p_supa_dim_time ON dim_time FOR SELECT TO anon, authenticated USING (true);
-        CREATE POLICY p_supa_dim_env ON dim_environment FOR SELECT TO anon, authenticated USING (true);
-        CREATE POLICY p_supa_etl_logs ON etl_quality_logs FOR SELECT TO anon, authenticated USING (true);
-        CREATE POLICY p_supa_fact_orders ON fact_orders FOR SELECT TO anon, authenticated USING (true);
-        CREATE POLICY p_supa_settlement ON fact_settlement_audit FOR SELECT TO anon, authenticated USING (true);
+        CREATE POLICY p_supa_dim_branch ON dim_branch
+            FOR SELECT TO authenticated
+            USING (
+                COALESCE(auth.jwt() -> 'app_metadata' ->> 'role', auth.jwt() -> 'user_metadata' ->> 'role', 'owner') = 'owner'
+                OR NULLIF(COALESCE(auth.jwt() -> 'app_metadata' ->> 'restaurant_code', auth.jwt() -> 'user_metadata' ->> 'restaurant_code'), '') IS NULL
+                OR UPPER(restaurant_code) = UPPER(COALESCE(auth.jwt() -> 'app_metadata' ->> 'restaurant_code', auth.jwt() -> 'user_metadata' ->> 'restaurant_code'))
+            );
+
+        CREATE POLICY p_supa_dim_time ON dim_time
+            FOR SELECT TO authenticated
+            USING (true);
+
+        CREATE POLICY p_supa_dim_env ON dim_environment
+            FOR SELECT TO authenticated
+            USING (true);
+
+        CREATE POLICY p_supa_etl_logs ON etl_quality_logs
+            FOR SELECT TO authenticated
+            USING (true);
+
+        CREATE POLICY p_supa_fact_orders ON fact_orders
+            FOR SELECT TO authenticated
+            USING (
+                COALESCE(auth.jwt() -> 'app_metadata' ->> 'role', auth.jwt() -> 'user_metadata' ->> 'role', 'owner') = 'owner'
+                OR NULLIF(COALESCE(auth.jwt() -> 'app_metadata' ->> 'restaurant_code', auth.jwt() -> 'user_metadata' ->> 'restaurant_code'), '') IS NULL
+                OR branch_key IN (
+                    SELECT b.branch_key FROM dim_branch b
+                    WHERE UPPER(b.restaurant_code) = UPPER(COALESCE(auth.jwt() -> 'app_metadata' ->> 'restaurant_code', auth.jwt() -> 'user_metadata' ->> 'restaurant_code'))
+                )
+            );
+
+        CREATE POLICY p_supa_settlement ON fact_settlement_audit
+            FOR SELECT TO authenticated
+            USING (
+                COALESCE(auth.jwt() -> 'app_metadata' ->> 'role', auth.jwt() -> 'user_metadata' ->> 'role', '') = 'owner'
+            );
     END IF;
 END
 $$;

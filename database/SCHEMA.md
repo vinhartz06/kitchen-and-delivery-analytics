@@ -165,7 +165,10 @@ RLS diaktifkan (`ENABLE ROW LEVEL SECURITY`) pada seluruh 6 tabel utama:
 | `fact_settlement_audit` | `p_settlement_owner`           | `eds_owner` dapat membaca seluruh data audit PDF (`USING (true)`).                                                                                                              |
 | `fact_settlement_audit` | `p_settlement_supervisor_deny` | `eds_kitchen_supervisor` diblokir total (`USING (false)`).                                                                                                                       |
 
-### 5.3 Dukungan Supabase PostgREST (`anon` / `authenticated`)
-Untuk koneksi langsung dari frontend React/Vercel ke Supabase menggunakan `anon key` (tanpa server backend), blok `DO $$ ... END $$;` di akhir `schema.sql` melakukan pengecekan `IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon')`:
-- Jika dijalankan di **PostgreSQL lokal** (tidak ada role `anon`), blok ini otomatis dilewati tanpa error.
-- Jika dijalankan di **Supabase**, role `anon` dan `authenticated` diberi `GRANT SELECT` serta policy RLS (`p_supa_dim_branch`, `p_supa_dim_time`, `p_supa_dim_env`, `p_supa_etl_logs`, `p_supa_fact_orders`, `p_supa_settlement`) agar REST API Supabase dapat mengembalikan data ke frontend, sementara pemisahan akses `owner` vs `kitchen_supervisor` tetap dijaga melalui Governance Views (`vw_owner_orders` vs `vw_kitchen_supervisor_orders`).
+### 5.3 Dukungan Supabase PostgREST (`authenticated` Only — Strict Zero-Trust)
+Untuk koneksi dari frontend React/Vercel ke Supabase tanpa server backend, blok `DO $$ ... END $$;` di akhir `schema.sql` menerapkan keamanan ketat berbasis JWT:
+- **Tanpa Akses `anon`**: Seluruh izin `SELECT` untuk `anon` dicabut (`REVOKE ALL`), sehingga request tanpa login Supabase Auth mengembalikan **0 baris / permission denied**.
+- **Akses `authenticated` Berbasis `auth.jwt()`**: Hanya user yang berhasil login via Supabase Auth (`authenticated`) yang mendapat `GRANT SELECT`, dan ketiga Governance Views menggunakan `WITH (security_invoker = true)` agar RLS tetap berlaku di level view:
+  - `p_supa_dim_branch` & `p_supa_fact_orders`: `owner` dapat melihat seluruh cabang; `kitchen_supervisor` otomatis terfilter hanya pada cabang sesuai `restaurant_code` di metadata JWT-nya.
+  - `p_supa_settlement`: Hanya `owner` (`role = 'owner'` pada JWT) yang dapat membaca `fact_settlement_audit`.
+  - Jika dijalankan di **PostgreSQL lokal** (tidak ada role `anon`/`authenticated`), blok ini otomatis dilewati tanpa error.
