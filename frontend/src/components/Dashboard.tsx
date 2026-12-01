@@ -231,33 +231,52 @@ export function Dashboard({ session, isLocalMode, localStatus, onLogout }: Dashb
         </button>
       </div>
 
-      {/* Fixed / Sticky Left Admin Sidebar */}
+      {/* Mobile Drawer Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-[#0F172A]/40 lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Fixed / Sticky Left Admin Sidebar (Overlay Drawer on Mobile) */}
       <aside
         className={`${
-          mobileMenuOpen ? 'flex' : 'hidden'
-        } w-full shrink-0 flex-col border-b border-[#E2E8F0] bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:border-r lg:border-b-0`}
+          mobileMenuOpen ? 'fixed inset-y-0 left-0 z-50 flex shadow-lg' : 'hidden'
+        } w-64 shrink-0 flex-col border-r border-[#E2E8F0] bg-white lg:sticky lg:top-0 lg:z-auto lg:flex lg:h-screen lg:shadow-none`}
       >
         {/* Brand Logo & Title */}
-        <div className="hidden items-center gap-3 border-b border-[#E2E8F0] px-5 py-5 lg:flex">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#1E3A8A]">
-            <UtensilsCrossed className="h-5 w-5" />
+        <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-4 py-3.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#1E3A8A]">
+              <UtensilsCrossed className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="font-serif text-sm font-semibold leading-tight text-[#0F172A]">
+                Kitchen &amp; Delivery Analytics
+              </h1>
+              <p className="mt-0.5 truncate text-[11px] text-[#475569]">
+                Enterprise Data System
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <h1 className="font-serif text-sm font-semibold leading-tight text-[#0F172A]">
-              Kitchen &amp; Delivery Analytics
-            </h1>
-            <p className="mt-0.5 truncate text-[11px] text-[#475569]">
-              Enterprise Data System
-            </p>
-          </div>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            className="rounded-md border border-[#E2E8F0] p-1 text-[#475569] hover:text-[#0F172A] lg:hidden"
+            aria-label="Close navigation menu"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
 
         {/* Navigation Links */}
-        <nav aria-label="Dashboard Navigation" className="flex-1 overflow-y-auto p-4">
-          <div className="mb-2 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+        <nav aria-label="Dashboard Navigation" className="flex-1 overflow-y-auto p-3">
+          <div className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
             Analytics Views
           </div>
-          <ul className="space-y-1">
+          <ul className="space-y-0.5">
             {visibleNavItems.map((item) => {
               const Icon = item.icon
               const active = activeSection === item.id
@@ -266,13 +285,13 @@ export function Dashboard({ session, isLocalMode, localStatus, onLogout }: Dashb
                   <button
                     type="button"
                     onClick={() => handleSelectSection(item.id)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-xs font-medium transition-colors ${
+                    className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
                       active
                         ? 'border border-[#E2E8F0] bg-[#F8FAFC] text-[#1E3A8A]'
                         : 'border border-transparent text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
                     }`}
                   >
-                    <span className="flex items-center gap-2.5">
+                    <span className="flex items-center gap-2">
                       <Icon
                         className={`h-4 w-4 shrink-0 ${active ? 'text-[#1E3A8A]' : 'text-[#64748B]'}`}
                       />
@@ -291,7 +310,7 @@ export function Dashboard({ session, isLocalMode, localStatus, onLogout }: Dashb
         </nav>
 
         {/* Bottom Account, Local Status & Sign Out */}
-        <div className="space-y-2.5 border-t border-[#E2E8F0] p-4">
+        <div className="space-y-2 border-t border-[#E2E8F0] p-3">
           {isLocalMode && localStatus && (
             <div
               className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] ${
